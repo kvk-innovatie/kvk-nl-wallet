@@ -12,6 +12,7 @@ _IssuanceScreenArgument _$IssuanceScreenArgumentFromJson(
   mockSessionId: json['mockSessionId'] as String?,
   isQrCode: json['isQrCode'] as bool,
   isRefreshFlow: json['isRefreshFlow'] as bool? ?? false,
+  isCredentialOffer: json['isCredentialOffer'] as bool? ?? false,
   uri: json['uri'] as String?,
 );
 
@@ -21,5 +22,6 @@ Map<String, dynamic> _$IssuanceScreenArgumentToJson(
   'mockSessionId': instance.mockSessionId,
   'isQrCode': instance.isQrCode,
   'isRefreshFlow': instance.isRefreshFlow,
+  'isCredentialOffer': instance.isCredentialOffer,
   'uri': instance.uri,
 };

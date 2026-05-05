@@ -129,6 +129,15 @@ Future<DisclosureBasedIssuanceResult> continueDisclosureBasedIssuance({
   required String pin,
 }) => WalletCore.instance.api.crateApiFullContinueDisclosureBasedIssuance(selectedIndices: selectedIndices, pin: pin);
 
+Future<List<AttestationPresentation>> startCredentialOfferIssuance({required String uri}) =>
+    WalletCore.instance.api.crateApiFullStartCredentialOfferIssuance(uri: uri);
+
+Future<List<AttestationPresentation>> acceptCredentialOfferIssuance({required String pin}) =>
+    WalletCore.instance.api.crateApiFullAcceptCredentialOfferIssuance(pin: pin);
+
+Future<void> rejectCredentialOfferIssuance() =>
+    WalletCore.instance.api.crateApiFullRejectCredentialOfferIssuance();
+
 Future<bool> isBiometricUnlockEnabled() => WalletCore.instance.api.crateApiFullIsBiometricUnlockEnabled();
 
 Future<void> setBiometricUnlock({required bool enable}) =>

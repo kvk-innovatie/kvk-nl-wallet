@@ -167,6 +167,10 @@ pub struct Wallet<
     close_proximity_disclosure: PhantomData<CPC>,
     status_list_client: Arc<SLC>,
     session: Option<Session<OC, IS, DCC::Session>>,
+    /// Holds an externally-issued credential awaiting user confirmation before it is stored.
+    /// Populated by `start_credential_offer_issuance` and consumed by `accept_credential_offer_issuance`.
+    /// Only used under the `allow_insecure_url` feature for ITB test-bed work.
+    pending_credential_offer: Option<crate::wallet::disclosure_based_issuance::PendingCredentialOffer>,
     lock: WalletLock,
     attestations_callback: Arc<Mutex<Option<AttestationsCallback>>>,
     recent_history_callback: Option<RecentHistoryCallback>,

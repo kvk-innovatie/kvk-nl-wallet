@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -282629852;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -592029621;
 
 // Section: executor
 
@@ -1347,6 +1347,76 @@ fn wire__crate__api__full__start_close_proximity_disclosure_impl(
         },
     )
 }
+fn wire__crate__api__full__start_credential_offer_issuance_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    uri: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "start_credential_offer_issuance",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_uri = uri.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::full::start_credential_offer_issuance(api_uri).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__full__accept_credential_offer_issuance_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    pin: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "accept_credential_offer_issuance",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_pin = pin.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::full::accept_credential_offer_issuance(api_pin).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__full__reject_credential_offer_issuance_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "reject_credential_offer_issuance",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::full::reject_credential_offer_issuance().await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__full__start_disclosure_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     uri: impl CstDecode<String>,
@@ -1573,7 +1643,8 @@ impl CstDecode<crate::models::uri::IdentifyUriResult> for i32 {
             2 => crate::models::uri::IdentifyUriResult::PinRecovery,
             3 => crate::models::uri::IdentifyUriResult::Disclosure,
             4 => crate::models::uri::IdentifyUriResult::DisclosureBasedIssuance,
-            5 => crate::models::uri::IdentifyUriResult::Transfer,
+            5 => crate::models::uri::IdentifyUriResult::CredentialOffer,
+            6 => crate::models::uri::IdentifyUriResult::Transfer,
             _ => unreachable!("Invalid variant for IdentifyUriResult: {}", self),
         }
     }
@@ -2124,7 +2195,8 @@ impl SseDecode for crate::models::uri::IdentifyUriResult {
             2 => crate::models::uri::IdentifyUriResult::PinRecovery,
             3 => crate::models::uri::IdentifyUriResult::Disclosure,
             4 => crate::models::uri::IdentifyUriResult::DisclosureBasedIssuance,
-            5 => crate::models::uri::IdentifyUriResult::Transfer,
+            5 => crate::models::uri::IdentifyUriResult::CredentialOffer,
+            6 => crate::models::uri::IdentifyUriResult::Transfer,
             _ => unreachable!("Invalid variant for IdentifyUriResult: {}", inner),
         };
     }
@@ -3425,7 +3497,8 @@ impl flutter_rust_bridge::IntoDart for crate::models::uri::IdentifyUriResult {
             Self::PinRecovery => 2.into_dart(),
             Self::Disclosure => 3.into_dart(),
             Self::DisclosureBasedIssuance => 4.into_dart(),
-            Self::Transfer => 5.into_dart(),
+            Self::CredentialOffer => 5.into_dart(),
+            Self::Transfer => 6.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -4413,7 +4486,8 @@ impl SseEncode for crate::models::uri::IdentifyUriResult {
                 crate::models::uri::IdentifyUriResult::PinRecovery => 2,
                 crate::models::uri::IdentifyUriResult::Disclosure => 3,
                 crate::models::uri::IdentifyUriResult::DisclosureBasedIssuance => 4,
-                crate::models::uri::IdentifyUriResult::Transfer => 5,
+                crate::models::uri::IdentifyUriResult::CredentialOffer => 5,
+                crate::models::uri::IdentifyUriResult::Transfer => 6,
                 _ => {
                     unimplemented!("");
                 }
@@ -6926,6 +7000,29 @@ mod io {
         callback: *const std::ffi::c_void,
     ) {
         wire__crate__api__full__start_close_proximity_disclosure_impl(port_, callback)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_wallet_core_wire__crate__api__full__start_credential_offer_issuance(
+        port_: i64,
+        uri: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__full__start_credential_offer_issuance_impl(port_, uri)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_wallet_core_wire__crate__api__full__accept_credential_offer_issuance(
+        port_: i64,
+        pin: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__full__accept_credential_offer_issuance_impl(port_, pin)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_wallet_core_wire__crate__api__full__reject_credential_offer_issuance(
+        port_: i64,
+    ) {
+        wire__crate__api__full__reject_credential_offer_issuance_impl(port_)
     }
 
     #[unsafe(no_mangle)]

@@ -16,17 +16,19 @@ Map<String, dynamic> _$DisclosureScreenArgumentToJson(
   _DisclosureScreenArgument instance,
 ) => <String, dynamic>{'type': instance.type.toJson()};
 
-RemoteDisclosure _$RemoteDisclosureFromJson(Map<String, dynamic> json) => RemoteDisclosure(
-  json['uri'] as String,
-  isQrCode: json['isQrCode'] as bool,
-  $type: json['runtimeType'] as String?,
-);
+RemoteDisclosure _$RemoteDisclosureFromJson(Map<String, dynamic> json) =>
+    RemoteDisclosure(
+      json['uri'] as String,
+      isQrCode: json['isQrCode'] as bool,
+      $type: json['runtimeType'] as String?,
+    );
 
-Map<String, dynamic> _$RemoteDisclosureToJson(RemoteDisclosure instance) => <String, dynamic>{
-  'uri': instance.uri,
-  'isQrCode': instance.isQrCode,
-  'runtimeType': instance.$type,
-};
+Map<String, dynamic> _$RemoteDisclosureToJson(RemoteDisclosure instance) =>
+    <String, dynamic>{
+      'uri': instance.uri,
+      'isQrCode': instance.isQrCode,
+      'runtimeType': instance.$type,
+    };
 
 CloseProximityDisclosure _$CloseProximityDisclosureFromJson(
   Map<String, dynamic> json,

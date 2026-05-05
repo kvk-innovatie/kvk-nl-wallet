@@ -9,7 +9,9 @@ part of 'card_detail_screen_argument.dart';
 _CardDetailScreenArgument _$CardDetailScreenArgumentFromJson(
   Map<String, dynamic> json,
 ) => _CardDetailScreenArgument(
-  card: json['card'] == null ? null : WalletCard.fromJson(json['card'] as Map<String, dynamic>),
+  card: json['card'] == null
+      ? null
+      : WalletCard.fromJson(json['card'] as Map<String, dynamic>),
   cardId: json['cardId'] as String,
   cardTitle: _$JsonConverterFromJson<Map<String, dynamic>, Map<Locale, String>>(
     json['cardTitle'],

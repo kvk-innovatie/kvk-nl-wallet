@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:fimber/fimber.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wallet_core/core.dart' as core;
 
 import '../../../../environment.dart';
 import '../../../domain/model/attribute/attribute.dart';
@@ -18,6 +19,7 @@ import '../../../domain/model/policy/policy.dart';
 import '../../../domain/model/result/application_error.dart';
 import '../../../domain/usecase/issuance/cancel_issuance_usecase.dart';
 import '../../../domain/usecase/issuance/start_issuance_usecase.dart';
+import '../../../domain/usecase/wallet_usecase.dart';
 import '../../../util/cast_util.dart';
 import '../../../util/extension/list_extension.dart';
 
@@ -55,12 +57,61 @@ class IssuanceBloc extends Bloc<IssuanceEvent, IssuanceState> {
     on<IssuanceCardToggled>(_onIssuanceCardToggled);
     on<IssuanceStopRequested>(_onIssuanceStopRequested);
     on<IssuanceAlternativeCardSelected>(_onAlternativeCardSelected);
+    on<IssuanceCredentialOfferAccepted>(_onCredentialOfferAccepted);
+    on<IssuanceCredentialOfferRejected>(_onCredentialOfferRejected);
+    on<IssuancePinForCredentialOfferConfirmed>(_onPinForCredentialOfferConfirmed);
+  }
+
+  Future<void> _onCredentialOfferAccepted(
+    IssuanceCredentialOfferAccepted event,
+    Emitter<IssuanceState> emit,
+  ) async {
+    // The actual credential request requires a WP-signed OID4VCI proof JWT, so we
+    // need the wallet PIN. Defer to the dedicated pin entry state — pin validation
+    // there will call core.acceptCredentialOfferIssuance(pin) via its use case.
+    emit(const IssuanceProvidePinForCredentialOffer());
+  }
+
+  Future<void> _onPinForCredentialOfferConfirmed(
+    IssuancePinForCredentialOfferConfirmed event,
+    Emitter<IssuanceState> emit,
+  ) async {
+    emit(const IssuanceCompleted(addedCards: []));
+  }
+
+  Future<void> _onCredentialOfferRejected(
+    IssuanceCredentialOfferRejected event,
+    Emitter<IssuanceState> emit,
+  ) async {
+    try {
+      await core.rejectCredentialOfferIssuance();
+    } catch (ex) {
+      Fimber.e('Reject credential offer failed', ex: ex is Exception ? ex : null);
+    }
+    emit(const IssuanceCompleted(addedCards: []));
   }
 
   Future<void> _onSessionStarted(IssuanceSessionStarted event, Emitter<IssuanceState> emit) async {
     // Cancel any potential ongoing (disclosure based) issuance session, needed for when the user taps an issuance
     // deeplink during an active issuance (or disclosure) session (e.g. by switching back to the browser).
     await _cancelIssuanceUseCase.invoke();
+
+    // For credential offers from external issuers (e.g. ITB), call the direct HTTP flow.
+    // The Rust side does the token exchange and stores pending state; we then prompt
+    // the user for their PIN so the WP can sign the OID4VCI proof JWT in accept.
+    if (event.isCredentialOffer) {
+      try {
+        await core.startCredentialOfferIssuance(uri: event.issuanceUri);
+        emit(const IssuanceProvidePinForCredentialOffer());
+      } catch (ex) {
+        Fimber.e('Credential offer issuance failed', ex: ex is Exception ? ex : null);
+        // Surface the failure as a real error page instead of pretending it succeeded.
+        final error = await WalletUseCase.exceptionToApplicationError(ex);
+        await _handleApplicationError(error, emit);
+      }
+      return;
+    }
+
     final startResult = await _startIssuanceUseCase.invoke(event.issuanceUri, isQrCode: event.isQrCode);
 
     /// Handle [error]/[ready to disclose]/[missing attributes] cases.

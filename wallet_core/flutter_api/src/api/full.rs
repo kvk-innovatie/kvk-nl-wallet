@@ -450,6 +450,54 @@ pub async fn continue_disclosure_based_issuance(
 }
 
 #[flutter_api_error]
+pub async fn start_credential_offer_issuance(uri: String) -> anyhow::Result<Vec<AttestationPresentation>> {
+    let mut wallet = wallet().write().await;
+
+    #[cfg(feature = "allow_insecure_url")]
+    {
+        let presentations = wallet.start_credential_offer_issuance(&uri).await?;
+        return Ok(presentations.into_iter().map(Into::into).collect());
+    }
+
+    #[cfg(not(feature = "allow_insecure_url"))]
+    {
+        let _ = wallet;
+        anyhow::bail!("credential offer issuance requires allow_insecure_url feature");
+    }
+}
+
+#[flutter_api_error]
+pub async fn accept_credential_offer_issuance(pin: String) -> anyhow::Result<Vec<AttestationPresentation>> {
+    let mut wallet = wallet().write().await;
+
+    #[cfg(feature = "allow_insecure_url")]
+    {
+        let presentations = wallet.accept_credential_offer_issuance(pin).await?;
+        return Ok(presentations.into_iter().map(Into::into).collect());
+    }
+
+    #[cfg(not(feature = "allow_insecure_url"))]
+    {
+        let _ = (wallet, pin);
+        anyhow::bail!("credential offer issuance requires allow_insecure_url feature");
+    }
+}
+
+#[flutter_api_error]
+pub async fn reject_credential_offer_issuance() -> anyhow::Result<()> {
+    let mut wallet = wallet().write().await;
+    #[cfg(feature = "allow_insecure_url")]
+    {
+        wallet.reject_credential_offer_issuance().await;
+    }
+    #[cfg(not(feature = "allow_insecure_url"))]
+    {
+        let _ = wallet;
+    }
+    Ok(())
+}
+
+#[flutter_api_error]
 pub async fn is_biometric_unlock_enabled() -> anyhow::Result<bool> {
     let wallet = wallet().read().await;
 

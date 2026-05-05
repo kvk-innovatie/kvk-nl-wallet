@@ -27,6 +27,7 @@ pub enum UriType {
     PinRecovery,
     Disclosure,
     DisclosureBasedIssuance,
+    CredentialOffer,
     Transfer,
 }
 
@@ -60,6 +61,14 @@ pub(super) fn identify_uri(uri: &Url) -> Option<UriType> {
 
     if uri.starts_with(urls::transfer_base_uri(&UNIVERSAL_LINK_BASE_URL).as_ref().as_str()) {
         return Some(UriType::Transfer);
+    }
+
+    if uri.starts_with("openid4vp://") {
+        return Some(UriType::Disclosure);
+    }
+
+    if uri.starts_with("openid-credential-offer://") {
+        return Some(UriType::CredentialOffer);
     }
 
     None

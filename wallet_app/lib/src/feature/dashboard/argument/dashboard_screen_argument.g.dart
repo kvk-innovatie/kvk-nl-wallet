@@ -9,7 +9,9 @@ part of 'dashboard_screen_argument.dart';
 _DashboardScreenArgument _$DashboardScreenArgumentFromJson(
   Map<String, dynamic> json,
 ) => _DashboardScreenArgument(
-  cards: (json['cards'] as List<dynamic>).map((e) => WalletCard.fromJson(e as Map<String, dynamic>)).toList(),
+  cards: (json['cards'] as List<dynamic>)
+      .map((e) => WalletCard.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
 Map<String, dynamic> _$DashboardScreenArgumentToJson(

@@ -10,6 +10,7 @@ abstract class IssuanceScreenArgument with _$IssuanceScreenArgument {
     String? mockSessionId,
     required bool isQrCode,
     @Default(false) bool isRefreshFlow,
+    @Default(false) bool isCredentialOffer,
     String? uri,
   }) = _IssuanceScreenArgument;
 

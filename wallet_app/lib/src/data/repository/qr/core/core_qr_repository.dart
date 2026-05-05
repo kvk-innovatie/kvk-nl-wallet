@@ -61,6 +61,8 @@ class CoreQrRepository implements QrRepository {
         );
       case IdentifyUriResult.DisclosureBasedIssuance:
         return NavigationRequest.issuance(argument: IssuanceScreenArgument(uri: rawValue, isQrCode: true));
+      case IdentifyUriResult.CredentialOffer:
+        return NavigationRequest.issuance(argument: IssuanceScreenArgument(uri: rawValue, isQrCode: true, isCredentialOffer: true));
       case IdentifyUriResult.Transfer:
         return NavigationRequest.walletTransferSource(rawValue);
     }

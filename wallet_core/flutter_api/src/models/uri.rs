@@ -7,6 +7,7 @@ pub enum IdentifyUriResult {
     PinRecovery,
     Disclosure,
     DisclosureBasedIssuance,
+    CredentialOffer,
     Transfer,
 }
 
@@ -21,6 +22,7 @@ impl TryFrom<Result<UriType, UriIdentificationError>> for IdentifyUriResult {
                 UriType::PinRecovery => Ok(Self::PinRecovery),
                 UriType::Disclosure => Ok(Self::Disclosure),
                 UriType::DisclosureBasedIssuance => Ok(Self::DisclosureBasedIssuance),
+                UriType::CredentialOffer => Ok(Self::CredentialOffer),
                 UriType::Transfer => Ok(Self::Transfer),
             },
             Err(e) => Err(e),

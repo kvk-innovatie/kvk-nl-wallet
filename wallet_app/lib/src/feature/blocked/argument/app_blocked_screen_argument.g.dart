@@ -9,7 +9,9 @@ part of 'app_blocked_screen_argument.dart';
 _AppBlockedScreenArgument _$AppBlockedScreenArgumentFromJson(
   Map<String, dynamic> json,
 ) => _AppBlockedScreenArgument(
-  reason: $enumDecodeNullable(_$RevocationReasonEnumMap, json['reason']) ?? RevocationReason.unknown,
+  reason:
+      $enumDecodeNullable(_$RevocationReasonEnumMap, json['reason']) ??
+      RevocationReason.unknown,
 );
 
 Map<String, dynamic> _$AppBlockedScreenArgumentToJson(

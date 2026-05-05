@@ -32,6 +32,8 @@ class CoreUriRepository implements UriRepository {
         return NavigationRequest.disclosure(argument: DisclosureScreenArgument(type: .remote(uri, isQrCode: false)));
       case IdentifyUriResult.DisclosureBasedIssuance:
         return NavigationRequest.issuance(argument: IssuanceScreenArgument(uri: uri, isQrCode: false));
+      case IdentifyUriResult.CredentialOffer:
+        return NavigationRequest.issuance(argument: IssuanceScreenArgument(uri: uri, isQrCode: false, isCredentialOffer: true));
       case IdentifyUriResult.Transfer:
         return NavigationRequest.walletTransferSource(uri);
     }

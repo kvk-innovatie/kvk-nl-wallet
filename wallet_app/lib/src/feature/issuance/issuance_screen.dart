@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/model/attribute/attribute.dart';
+import '../../domain/usecase/issuance/impl/accept_credential_offer_issuance_usecase_impl.dart';
 import '../../domain/usecase/pin/disclose_for_issuance_usecase.dart';
 import '../../domain/usecase/pin/impl/disclose_for_issuance_usecase_impl.dart';
 import '../../navigation/wallet_routes.dart';
@@ -28,6 +29,7 @@ import '../common/widget/button/primary_button.dart';
 import '../common/widget/fade_in_at_offset.dart';
 import '../common/widget/fake_paging_animated_switcher.dart';
 import '../common/widget/page_illustration.dart';
+import '../common/widget/pin_header.dart';
 import '../common/widget/text/title_text.dart';
 import '../common/widget/utility/scroll_offset_provider.dart';
 import '../common/widget/wallet_app_bar.dart';
@@ -36,6 +38,8 @@ import '../disclosure/widget/disclosure_stop_sheet.dart';
 import '../error/error_page.dart';
 import '../forgot_pin/forgot_pin_screen.dart';
 import '../organization/approve/organization_approve_page.dart';
+import '../pin/bloc/pin_bloc.dart';
+import '../pin/pin_page.dart';
 import '../report_issue/report_issue_screen.dart';
 import '../report_issue/reporting_group.dart';
 import '../report_issue/reporting_option.dart';
@@ -121,12 +125,14 @@ class IssuanceScreen extends StatelessWidget {
           IssuanceGenericError() => _buildGenericErrorPage(context),
           IssuanceProvidePinForDisclosure() => _buildProvidePinForDisclosurePage(context, state),
           IssuanceProvidePinForIssuance() => _buildProvidePinForIssuancePage(context, state),
+          IssuanceProvidePinForCredentialOffer() => _buildProvidePinForCredentialOfferPage(context, state),
           IssuanceNoCardsRetrieved() => _buildNoCardsReceived(context, state),
           IssuanceExternalScannerError() => _buildGenericErrorPage(context),
           IssuanceNetworkError() => _buildNetworkErrorPage(context, state),
           IssuanceSessionExpired() => _buildSessionExpiredPage(context, state),
           IssuanceSessionCancelled() => _buildCancelledSessionPage(context, state),
           IssuanceRelyingPartyError() => _buildRelyingPartyErrorPage(context, state),
+          IssuanceCredentialOfferConfirmation() => _buildCredentialOfferConfirmationPage(context, state),
         };
 
         final skipAnim = !state.didGoBack && state is IssuanceCheckOrganization;
@@ -157,6 +163,43 @@ class IssuanceScreen extends StatelessWidget {
     return GenericLoadingPage(
       title: context.l10n.issuanceLoadingCardsTitle,
       description: context.l10n.issuanceLoadingCardsDescription,
+    );
+  }
+
+  Widget _buildCredentialOfferConfirmationPage(BuildContext context, IssuanceCredentialOfferConfirmation state) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Icon(Icons.credit_card, size: 64),
+          const SizedBox(height: 16),
+          Text(
+            'Credential ready',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'An external issuer has prepared a credential for your wallet. '
+            'Do you want to add it?\n\n'
+            '${state.presentations.length} credential(s) ready to add.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 32),
+          ElevatedButton(
+            onPressed: () => context.bloc.add(const IssuanceCredentialOfferAccepted()),
+            child: const Text('Add to wallet'),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: () => context.bloc.add(const IssuanceCredentialOfferRejected()),
+            child: const Text('Reject'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -225,6 +268,19 @@ class IssuanceScreen extends StatelessWidget {
           context.bloc.add(IssuanceConfirmPinFailed(error: errorState.error)),
       cards: state.cards,
       onForgotPinPressed: () => _onForgotPinPressed(context),
+    );
+  }
+
+  Widget _buildProvidePinForCredentialOfferPage(BuildContext context, IssuanceProvidePinForCredentialOffer state) {
+    return BlocProvider<PinBloc>(
+      create: (_) => PinBloc(AcceptCredentialOfferIssuanceUseCaseImpl()),
+      child: PinPage(
+        headerBuilder: (context, attempts, isFinalRound) =>
+            PinHeader(title: context.l10n.issuanceConfirmPinPageTitle),
+        onPinValidated: (_) => context.bloc.add(const IssuancePinForCredentialOfferConfirmed()),
+        onPinError: (context, errorState) => context.bloc.add(IssuanceConfirmPinFailed(error: errorState.error)),
+        onForgotPinPressed: () => _onForgotPinPressed(context),
+      ),
     );
   }
 
@@ -379,6 +435,7 @@ class IssuanceScreen extends StatelessWidget {
       IssuanceMissingAttributes() => context.l10n.missingAttributesPageTitle,
       IssuanceProvidePinForIssuance() => '',
       IssuanceProvidePinForDisclosure() => '',
+      IssuanceProvidePinForCredentialOffer() => '',
       IssuanceReviewCards() => IssuanceReviewCardsPage.resolveTitle(
         context,
         renewedCards: state.renewedCards,
@@ -394,6 +451,7 @@ class IssuanceScreen extends StatelessWidget {
       IssuanceSessionExpired() => context.l10n.errorScreenSessionExpiredHeadline,
       IssuanceSessionCancelled() => context.l10n.errorScreenCancelledSessionHeadline,
       IssuanceRelyingPartyError() => context.l10n.issuanceRelyingPartyErrorTitle,
+      IssuanceCredentialOfferConfirmation() => 'Credential ready',
     };
   }
 

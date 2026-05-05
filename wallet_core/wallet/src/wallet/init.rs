@@ -221,6 +221,7 @@ where
             close_proximity_disclosure: PhantomData,
             status_list_client: Arc::new(wallet_clients.status_list_client),
             session: None,
+            pending_credential_offer: None,
             lock: WalletLock::new(true),
             attestations_callback: Arc::default(),
             recent_history_callback: None,

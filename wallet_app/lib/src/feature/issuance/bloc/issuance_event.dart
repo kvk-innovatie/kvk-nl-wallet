@@ -14,11 +14,12 @@ class IssuanceOrganizationApproved extends IssuanceEvent {
 class IssuanceSessionStarted extends IssuanceEvent {
   final String issuanceUri;
   final bool isQrCode;
+  final bool isCredentialOffer;
 
-  const IssuanceSessionStarted(this.issuanceUri, {this.isQrCode = false});
+  const IssuanceSessionStarted(this.issuanceUri, {this.isQrCode = false, this.isCredentialOffer = false});
 
   @override
-  List<Object?> get props => [issuanceUri, isQrCode];
+  List<Object?> get props => [issuanceUri, isQrCode, isCredentialOffer];
 }
 
 class IssuanceBackPressed extends IssuanceEvent {
@@ -49,6 +50,18 @@ class IssuanceApproveCards extends IssuanceEvent {
 
   @override
   List<Object?> get props => [cards];
+}
+
+class IssuanceCredentialOfferAccepted extends IssuanceEvent {
+  const IssuanceCredentialOfferAccepted();
+}
+
+class IssuanceCredentialOfferRejected extends IssuanceEvent {
+  const IssuanceCredentialOfferRejected();
+}
+
+class IssuancePinForCredentialOfferConfirmed extends IssuanceEvent {
+  const IssuancePinForCredentialOfferConfirmed();
 }
 
 class IssuanceCardToggled extends IssuanceEvent {

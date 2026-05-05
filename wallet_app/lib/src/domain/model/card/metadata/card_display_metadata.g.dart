@@ -6,16 +6,17 @@ part of 'card_display_metadata.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_CardDisplayMetadata _$CardDisplayMetadataFromJson(Map<String, dynamic> json) => _CardDisplayMetadata(
-  language: const LocaleConverter().fromJson(json['language'] as String),
-  name: json['name'] as String,
-  description: json['description'] as String?,
-  rawSummary: json['rawSummary'] as String?,
-  rendering: _$JsonConverterFromJson<Map<String, dynamic>, CardRendering>(
-    json['rendering'],
-    const CardRenderingConverter().fromJson,
-  ),
-);
+_CardDisplayMetadata _$CardDisplayMetadataFromJson(Map<String, dynamic> json) =>
+    _CardDisplayMetadata(
+      language: const LocaleConverter().fromJson(json['language'] as String),
+      name: json['name'] as String,
+      description: json['description'] as String?,
+      rawSummary: json['rawSummary'] as String?,
+      rendering: _$JsonConverterFromJson<Map<String, dynamic>, CardRendering>(
+        json['rendering'],
+        const CardRenderingConverter().fromJson,
+      ),
+    );
 
 Map<String, dynamic> _$CardDisplayMetadataToJson(
   _CardDisplayMetadata instance,

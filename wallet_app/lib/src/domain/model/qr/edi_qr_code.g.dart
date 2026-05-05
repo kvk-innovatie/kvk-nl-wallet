@@ -11,10 +11,11 @@ _EdiQrCode _$EdiQrCodeFromJson(Map<String, dynamic> json) => _EdiQrCode(
   type: $enumDecode(_$EdiQrTypeEnumMap, json['type']),
 );
 
-Map<String, dynamic> _$EdiQrCodeToJson(_EdiQrCode instance) => <String, dynamic>{
-  'id': instance.id,
-  'type': _$EdiQrTypeEnumMap[instance.type]!,
-};
+Map<String, dynamic> _$EdiQrCodeToJson(_EdiQrCode instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'type': _$EdiQrTypeEnumMap[instance.type]!,
+    };
 
 const _$EdiQrTypeEnumMap = {
   EdiQrType.issuance: 'issue',

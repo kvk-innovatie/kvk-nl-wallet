@@ -2757,6 +2757,53 @@ class WalletCoreWire implements BaseWire {
   late final _wire__crate__api__full__is_biometric_unlock_enabled =
       _wire__crate__api__full__is_biometric_unlock_enabledPtr.asFunction<void Function(int)>();
 
+  void wire__crate__api__full__start_credential_offer_issuance(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> uri,
+  ) {
+    return _wire__crate__api__full__start_credential_offer_issuance(
+      port_,
+      uri,
+    );
+  }
+
+  late final _wire__crate__api__full__start_credential_offer_issuancePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.Pointer<wire_cst_list_prim_u_8_strict>)>>(
+        'frbgen_wallet_core_wire__crate__api__full__start_credential_offer_issuance',
+      );
+  late final _wire__crate__api__full__start_credential_offer_issuance =
+      _wire__crate__api__full__start_credential_offer_issuancePtr
+          .asFunction<void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)>();
+
+  void wire__crate__api__full__accept_credential_offer_issuance(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> pin,
+  ) {
+    return _wire__crate__api__full__accept_credential_offer_issuance(port_, pin);
+  }
+
+  late final _wire__crate__api__full__accept_credential_offer_issuancePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.Pointer<wire_cst_list_prim_u_8_strict>)>>(
+        'frbgen_wallet_core_wire__crate__api__full__accept_credential_offer_issuance',
+      );
+  late final _wire__crate__api__full__accept_credential_offer_issuance =
+      _wire__crate__api__full__accept_credential_offer_issuancePtr
+          .asFunction<void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)>();
+
+  void wire__crate__api__full__reject_credential_offer_issuance(
+    int port_,
+  ) {
+    return _wire__crate__api__full__reject_credential_offer_issuance(port_);
+  }
+
+  late final _wire__crate__api__full__reject_credential_offer_issuancePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+        'frbgen_wallet_core_wire__crate__api__full__reject_credential_offer_issuance',
+      );
+  late final _wire__crate__api__full__reject_credential_offer_issuance =
+      _wire__crate__api__full__reject_credential_offer_issuancePtr
+          .asFunction<void Function(int)>();
+
   void wire__crate__api__full__is_initialized(
     int port_,
   ) {

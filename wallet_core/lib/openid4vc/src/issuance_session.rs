@@ -292,6 +292,11 @@ impl IssuedCredentialCopies {
     pub fn into_inner(self) -> VecNonEmpty<IssuedCredential> {
         self.0
     }
+
+    /// Create from a single issued credential.
+    pub fn new_single(credential: IssuedCredential) -> Self {
+        Self(utils::vec_nonempty![credential])
+    }
 }
 
 #[cfg(feature = "example_constructors")]

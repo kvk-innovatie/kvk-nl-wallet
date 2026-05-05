@@ -21,11 +21,12 @@ _WalletCard _$WalletCardFromJson(Map<String, dynamic> json) => _WalletCard(
       const [],
 );
 
-Map<String, dynamic> _$WalletCardToJson(_WalletCard instance) => <String, dynamic>{
-  'attestationId': instance.attestationId,
-  'attestationType': instance.attestationType,
-  'issuer': instance.issuer.toJson(),
-  'status': instance.status.toJson(),
-  'attributes': instance.attributes.map((e) => e.toJson()).toList(),
-  'metadata': instance.metadata.map((e) => e.toJson()).toList(),
-};
+Map<String, dynamic> _$WalletCardToJson(_WalletCard instance) =>
+    <String, dynamic>{
+      'attestationId': instance.attestationId,
+      'attestationType': instance.attestationType,
+      'issuer': instance.issuer.toJson(),
+      'status': instance.status.toJson(),
+      'attributes': instance.attributes.map((e) => e.toJson()).toList(),
+      'metadata': instance.metadata.map((e) => e.toJson()).toList(),
+    };

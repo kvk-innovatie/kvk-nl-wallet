@@ -6,21 +6,22 @@ part of 'card_rendering.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-SimpleCardRendering _$SimpleCardRenderingFromJson(Map<String, dynamic> json) => SimpleCardRendering(
-  logo: _$JsonConverterFromJson<Map<String, dynamic>, AppImageData>(
-    json['logo'],
-    const AppImageDataConverter().fromJson,
-  ),
-  logoAltText: json['logoAltText'] as String?,
-  bgColor: _$JsonConverterFromJson<int, Color>(
-    json['bgColor'],
-    const ColorConverter().fromJson,
-  ),
-  textColor: _$JsonConverterFromJson<int, Color>(
-    json['textColor'],
-    const ColorConverter().fromJson,
-  ),
-);
+SimpleCardRendering _$SimpleCardRenderingFromJson(Map<String, dynamic> json) =>
+    SimpleCardRendering(
+      logo: _$JsonConverterFromJson<Map<String, dynamic>, AppImageData>(
+        json['logo'],
+        const AppImageDataConverter().fromJson,
+      ),
+      logoAltText: json['logoAltText'] as String?,
+      bgColor: _$JsonConverterFromJson<int, Color>(
+        json['bgColor'],
+        const ColorConverter().fromJson,
+      ),
+      textColor: _$JsonConverterFromJson<int, Color>(
+        json['textColor'],
+        const ColorConverter().fromJson,
+      ),
+    );
 
 Map<String, dynamic> _$SimpleCardRenderingToJson(
   SimpleCardRendering instance,

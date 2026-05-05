@@ -255,6 +255,15 @@ class WalletCoreMock implements WalletCoreApi {
   Future<bool> crateApiFullIsBiometricUnlockEnabled() async => _isBiometricsEnabled;
 
   @override
+  Future<List<AttestationPresentation>> crateApiFullStartCredentialOfferIssuance({required String uri}) async => [];
+
+  @override
+  Future<List<AttestationPresentation>> crateApiFullAcceptCredentialOfferIssuance({required String pin}) async => [];
+
+  @override
+  Future<void> crateApiFullRejectCredentialOfferIssuance() async {}
+
+  @override
   Future<void> crateApiFullUnlockWalletWithBiometrics() async => _wallet.unlock();
 
   @override

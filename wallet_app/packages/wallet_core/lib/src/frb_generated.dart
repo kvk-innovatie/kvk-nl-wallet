@@ -80,7 +80,7 @@ class WalletCore extends BaseEntrypoint<WalletCoreApi, WalletCoreApiImpl, Wallet
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => -282629852;
+  int get rustContentHash => -592029621;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'wallet_core',
@@ -173,6 +173,12 @@ abstract class WalletCoreApi extends BaseApi {
   Future<String> crateApiFullInitWalletTransfer();
 
   Future<bool> crateApiFullIsBiometricUnlockEnabled();
+
+  Future<List<AttestationPresentation>> crateApiFullStartCredentialOfferIssuance({required String uri});
+
+  Future<List<AttestationPresentation>> crateApiFullAcceptCredentialOfferIssuance({required String pin});
+
+  Future<void> crateApiFullRejectCredentialOfferIssuance();
 
   Future<bool> crateApiFullIsInitialized();
 
@@ -1150,6 +1156,77 @@ class WalletCoreApiImpl extends WalletCoreApiImplPlatform implements WalletCoreA
 
   TaskConstMeta get kCrateApiFullIsBiometricUnlockEnabledConstMeta => const TaskConstMeta(
     debugName: "is_biometric_unlock_enabled",
+    argNames: [],
+  );
+
+  @override
+  Future<List<AttestationPresentation>> crateApiFullStartCredentialOfferIssuance({required String uri}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(uri);
+          return wire.wire__crate__api__full__start_credential_offer_issuance(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_attestation_presentation,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiFullStartCredentialOfferIssuanceConstMeta,
+        argValues: [uri],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiFullStartCredentialOfferIssuanceConstMeta => const TaskConstMeta(
+    debugName: "start_credential_offer_issuance",
+    argNames: ["uri"],
+  );
+
+  @override
+  Future<List<AttestationPresentation>> crateApiFullAcceptCredentialOfferIssuance({required String pin}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(pin);
+          return wire.wire__crate__api__full__accept_credential_offer_issuance(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_attestation_presentation,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiFullAcceptCredentialOfferIssuanceConstMeta,
+        argValues: [pin],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiFullAcceptCredentialOfferIssuanceConstMeta => const TaskConstMeta(
+    debugName: "accept_credential_offer_issuance",
+    argNames: ["pin"],
+  );
+
+  @override
+  Future<void> crateApiFullRejectCredentialOfferIssuance() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__full__reject_credential_offer_issuance(port_);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_unit,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiFullRejectCredentialOfferIssuanceConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiFullRejectCredentialOfferIssuanceConstMeta => const TaskConstMeta(
+    debugName: "reject_credential_offer_issuance",
     argNames: [],
   );
 

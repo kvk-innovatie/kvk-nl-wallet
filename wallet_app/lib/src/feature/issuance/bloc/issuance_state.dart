@@ -33,6 +33,20 @@ class IssuanceLoadInProgress extends IssuanceState {
   final FlowProgress? stepperProgress;
 }
 
+/// Shown after a credential offer (e.g. ITB VCI flow) has been fetched and parsed.
+/// The user must explicitly accept or reject before the credential is stored.
+class IssuanceCredentialOfferConfirmation extends IssuanceState {
+  final List<dynamic> presentations; // List<AttestationPresentation> from core
+
+  const IssuanceCredentialOfferConfirmation({required this.presentations});
+
+  @override
+  bool get showStopConfirmation => false;
+
+  @override
+  List<Object?> get props => [...super.props, presentations.length];
+}
+
 class IssuanceCheckOrganization extends IssuanceState {
   final Organization organization;
   final List<DiscloseCardRequest> cardRequests;
@@ -174,6 +188,15 @@ class IssuanceProvidePinForIssuance extends IssuanceState {
 
   @override
   List<Object?> get props => [cards, ...super.props];
+}
+
+/// Shown after the user accepts an external credential offer (e.g. ITB VCI flow).
+/// PIN entry triggers WP-managed key generation and the actual credential request.
+class IssuanceProvidePinForCredentialOffer extends IssuanceState {
+  const IssuanceProvidePinForCredentialOffer();
+
+  @override
+  bool get showStopConfirmation => false;
 }
 
 class IssuanceCompleted extends IssuanceState {

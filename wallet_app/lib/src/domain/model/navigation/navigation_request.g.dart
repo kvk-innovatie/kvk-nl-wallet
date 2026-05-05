@@ -30,8 +30,12 @@ Map<String, dynamic> _$GenericNavigationRequestToJson(
   'destination': instance.destination,
   'removeUntil': instance.removeUntil,
   'argument': instance.argument,
-  'navigatePrerequisites': instance.navigatePrerequisites.map((e) => _$NavigationPrerequisiteEnumMap[e]!).toList(),
-  'preNavigationActions': instance.preNavigationActions.map((e) => _$PreNavigationActionEnumMap[e]!).toList(),
+  'navigatePrerequisites': instance.navigatePrerequisites
+      .map((e) => _$NavigationPrerequisiteEnumMap[e]!)
+      .toList(),
+  'preNavigationActions': instance.preNavigationActions
+      .map((e) => _$PreNavigationActionEnumMap[e]!)
+      .toList(),
 };
 
 const _$NavigationPrerequisiteEnumMap = {
@@ -43,5 +47,6 @@ const _$NavigationPrerequisiteEnumMap = {
 
 const _$PreNavigationActionEnumMap = {
   PreNavigationAction.setupMockedWallet: 'setupMockedWallet',
-  PreNavigationAction.disableUpcomingPageTransition: 'disableUpcomingPageTransition',
+  PreNavigationAction.disableUpcomingPageTransition:
+      'disableUpcomingPageTransition',
 };

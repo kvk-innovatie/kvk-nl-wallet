@@ -390,7 +390,7 @@ WidgetBuilder _createIssuanceScreenBuilder(RouteSettings settings) {
         return IssuanceBloc(
           context.read(),
           context.read(),
-        )..add(IssuanceSessionStarted(argument.uri!, isQrCode: argument.isQrCode));
+        )..add(IssuanceSessionStarted(argument.uri!, isQrCode: argument.isQrCode, isCredentialOffer: argument.isCredentialOffer));
       },
       child: const IssuanceScreen(),
     );

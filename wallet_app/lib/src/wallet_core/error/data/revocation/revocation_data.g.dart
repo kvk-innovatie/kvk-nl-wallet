@@ -6,14 +6,15 @@ part of 'revocation_data.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_RevocationData _$RevocationDataFromJson(Map<String, dynamic> json) => _RevocationData(
-  revocationReason: $enumDecode(
-    _$RevocationReasonEnumMap,
-    json['revocation_reason'],
-    unknownValue: RevocationReason.unknown,
-  ),
-  canRegisterNewAccount: json['can_register_new_account'] as bool,
-);
+_RevocationData _$RevocationDataFromJson(Map<String, dynamic> json) =>
+    _RevocationData(
+      revocationReason: $enumDecode(
+        _$RevocationReasonEnumMap,
+        json['revocation_reason'],
+        unknownValue: RevocationReason.unknown,
+      ),
+      canRegisterNewAccount: json['can_register_new_account'] as bool,
+    );
 
 Map<String, dynamic> _$RevocationDataToJson(
   _RevocationData instance,
