@@ -1,6 +1,6 @@
 pub const EUDI_PID_ATTESTATION_TYPE: &str = "urn:eudi:pid:1";
 
-pub const PID_ATTESTATION_TYPE: &str = "urn:eudi:pid:nl:1";
+pub const PID_ATTESTATION_TYPE: &str = "urn:eu.europa.ec.eudi:pid:1";
 
 pub const PID_FAMILY_NAME: &str = "family_name";
 pub const PID_GIVEN_NAME: &str = "given_name";

@@ -36,7 +36,7 @@ wua_issuer_identifier = "wua-issuer.example.com"
 
 # Recovery code claim path for every attestation type
 [recovery_code_paths]
-"urn:eudi:pid:nl:1" = ["recovery_code"]
+"urn:eu.europa.ec.eudi:pid:1" = ["recovery_code"]
 
 # Status List configuration for the WUA
 [wua_status_lists]

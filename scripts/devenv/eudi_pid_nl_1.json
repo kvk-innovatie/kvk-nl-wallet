@@ -1,5 +1,5 @@
 {
-  "vct": "urn:eudi:pid:nl:1",
+  "vct": "urn:eu.europa.ec.eudi:pid:1",
   "name": "NL PID credential",
   "description": "Working version of the Dutch PID credential",
   "extends": "urn:eudi:pid:1",

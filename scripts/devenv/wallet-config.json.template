@@ -19,13 +19,13 @@
   },
   "pid_attributes": {
     "mso_mdoc": {
-      "urn:eudi:pid:nl:1": {
-        "login": ["urn:eudi:pid:nl:1", "bsn"],
-        "recovery_code": ["urn:eudi:pid:nl:1", "recovery_code"]
+      "urn:eu.europa.ec.eudi:pid:1": {
+        "login": ["urn:eu.europa.ec.eudi:pid:1", "bsn"],
+        "recovery_code": ["urn:eu.europa.ec.eudi:pid:1", "recovery_code"]
       }
     },
     "sd_jwt": {
-      "urn:eudi:pid:nl:1": {
+      "urn:eu.europa.ec.eudi:pid:1": {
         "login": ["bsn"],
         "recovery_code": ["recovery_code"]
       }
