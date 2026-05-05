@@ -22,6 +22,7 @@ use crate::openid4vp::VpAuthorizationRequest;
 use crate::openid4vp::VpRequestUri;
 use crate::openid4vp::VpRequestUriMethod;
 use crate::openid4vp::VpRequestUriObject;
+use crate::verifier::SessionType;
 use crate::verifier::VerifierUrlParameters;
 
 use super::DisclosureClient;
@@ -93,9 +94,29 @@ impl<H> VpDisclosureClient<H> {
         certificate: BorrowingCertificate,
     ) -> Result<VerifierCertificate, VpVerifierError> {
         // Extract `ReaderRegistration` from the certificate.
-        let verifier_certificate = VerifierCertificate::try_new(certificate)
-            .map_err(VpVerifierError::RpCertificate)?
-            .ok_or(VpVerifierError::NoReaderCertificate)?;
+        // Under `allow_insecure_url` (test-bed builds), if the certificate does not carry the
+        // nl-wallet-specific `reader_registration` X.509 extension (as is the case for third-party
+        // verifiers such as the EUDI ITB), synthesize a permissive `ReaderRegistration` that
+        // authorizes exactly the attributes being requested. This lets the interop flow proceed
+        // without silently accepting unverified reader authority in production builds.
+        // Under `allow_insecure_url` we may need to re-use the certificate to synthesize a
+        // ReaderRegistration, so clone before consuming it in `try_new`.
+        #[cfg(feature = "allow_insecure_url")]
+        let cert_for_fallback = certificate.clone();
+
+        let verifier_certificate = match VerifierCertificate::try_new(certificate) {
+            Ok(Some(cert)) => cert,
+            #[cfg(feature = "allow_insecure_url")]
+            Err(attestation_data::x509::CertificateTypeError::ReaderRegistrationNotFound) => {
+                warn!(
+                    "allow_insecure_url: verifier certificate has no reader_registration extension; \
+                     synthesizing a permissive ReaderRegistration from the requested attributes"
+                );
+                Self::synthesize_verifier_certificate_for_insecure(cert_for_fallback, credential_requests)
+            }
+            Err(err) => return Err(VpVerifierError::RpCertificate(err)),
+            Ok(None) => return Err(VpVerifierError::NoReaderCertificate),
+        };
 
         // Verify that the requested attributes are included in the reader authentication.
         verifier_certificate
@@ -104,6 +125,42 @@ impl<H> VpDisclosureClient<H> {
             .map_err(VpVerifierError::RequestedAttributesValidation)?;
 
         Ok(verifier_certificate)
+    }
+
+    /// Build a permissive `ReaderRegistration` that authorizes exactly the attributes being
+    /// requested, so that `verify_requested_attributes` passes. Used under `allow_insecure_url`.
+    #[cfg(feature = "allow_insecure_url")]
+    fn synthesize_verifier_certificate_for_insecure(
+        certificate: BorrowingCertificate,
+        credential_requests: &NormalizedCredentialRequests,
+    ) -> VerifierCertificate {
+        use std::collections::HashMap;
+
+        use attestation_data::auth::Organization;
+        use attestation_data::auth::reader_auth::ReaderRegistration;
+
+        let mut authorized_attributes: HashMap<String, Vec<_>> = HashMap::new();
+        for req in credential_requests.as_ref() {
+            let paths: Vec<_> = req.claim_paths().cloned().collect();
+            for credential_type in req.credential_types() {
+                authorized_attributes
+                    .entry(credential_type.to_string())
+                    .or_default()
+                    .extend(paths.iter().cloned());
+            }
+        }
+
+        let registration = ReaderRegistration {
+            purpose_statement: Default::default(),
+            retention_policy: Default::default(),
+            sharing_policy: Default::default(),
+            deletion_policy: Default::default(),
+            organization: Box::new(Organization::default()),
+            request_origin_base_url: "https://insecure-test-bed.invalid/".parse().unwrap(),
+            authorized_attributes,
+        };
+
+        VerifierCertificate::new_unverified(certificate, registration)
     }
 }
 
@@ -135,21 +192,41 @@ where
             )),
         }?;
 
-        // Parse the `SessionType` from the verifier URL.
-        let VerifierUrlParameters { session_type, .. } = serde_urlencoded::from_str(
-            request_uri
-                .as_ref()
-                .query()
-                .ok_or(VpVerifierError::MissingSessionType)?,
-        )
-        .map_err(VpVerifierError::MalformedSessionType)?;
+        // Parse the `SessionType` from the verifier URL, if present.
+        // ITB and other third-party verifiers do not include a `session_type` query parameter on the
+        // request_uri, so when running under `allow_insecure_url` we tolerate its absence and
+        // derive the effective session type from the URI source (QR -> CrossDevice, Link -> SameDevice).
+        let session_type_from_url: Option<SessionType> = match request_uri.as_ref().query() {
+            Some(query) => Some(
+                serde_urlencoded::from_str::<VerifierUrlParameters>(query)
+                    .map_err(VpVerifierError::MalformedSessionType)?
+                    .session_type,
+            ),
+            None => {
+                #[cfg(not(feature = "allow_insecure_url"))]
+                {
+                    return Err(VpVerifierError::MissingSessionType.into());
+                }
+                #[cfg(feature = "allow_insecure_url")]
+                {
+                    None
+                }
+            }
+        };
 
-        // Check the `SessionType` that was contained in the verifier URL against the source of the URI.
+        // When a session_type was present in the URL, cross-check it against the source of the URI.
         // A same-device session is expected to come from a Universal Link,
         // while a cross-device session should come from a scanned QR code.
-        if uri_source.session_type() != session_type {
-            return Err(VpClientError::DisclosureUriSourceMismatch(session_type, uri_source).into());
-        }
+        // When absent (third-party verifier), fall back to the session type implied by the URI source.
+        let session_type = match session_type_from_url {
+            Some(session_type) => {
+                if uri_source.session_type() != session_type {
+                    return Err(VpClientError::DisclosureUriSourceMismatch(session_type, uri_source).into());
+                }
+                session_type
+            }
+            None => uri_source.session_type(),
+        };
 
         // If the server supports it, require it to include a nonce in the Authorization Request JWT
         let request_method = request_uri_method.unwrap_or_default();

@@ -100,6 +100,19 @@ where
         Err(error)
     }
 
+    async fn send_authorization_response_direct_post(
+        &self,
+        _url: BaseUrl,
+        vp_token: String,
+        _state: Option<String>,
+    ) -> Result<Option<BaseUrl>, VpMessageClientError> {
+        self.wallet_messages
+            .lock()
+            .push(WalletMessage::Disclosure(vp_token));
+        let error = (self.response_factory)();
+        Err(error)
+    }
+
     async fn send_error(
         &self,
         _url: BaseUrl,
@@ -297,6 +310,20 @@ impl VpMessageClient for MockVerifierVpMessageClient {
         self.session.wallet_messages.lock().push(WalletMessage::Disclosure(jwe));
         let redirect_uri = self.session.redirect_uri.clone();
 
+        Ok(redirect_uri)
+    }
+
+    async fn send_authorization_response_direct_post(
+        &self,
+        _url: BaseUrl,
+        vp_token: String,
+        _state: Option<String>,
+    ) -> Result<Option<BaseUrl>, VpMessageClientError> {
+        self.session
+            .wallet_messages
+            .lock()
+            .push(WalletMessage::Disclosure(vp_token));
+        let redirect_uri = self.session.redirect_uri.clone();
         Ok(redirect_uri)
     }
 

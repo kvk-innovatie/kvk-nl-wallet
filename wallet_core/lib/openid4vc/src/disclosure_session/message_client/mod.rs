@@ -42,6 +42,13 @@ pub trait VpMessageClient {
         jwe: String,
     ) -> Result<Option<BaseUrl>, VpMessageClientError>;
 
+    async fn send_authorization_response_direct_post(
+        &self,
+        url: BaseUrl,
+        vp_token: String,
+        state: Option<String>,
+    ) -> Result<Option<BaseUrl>, VpMessageClientError>;
+
     async fn send_error(
         &self,
         url: BaseUrl,

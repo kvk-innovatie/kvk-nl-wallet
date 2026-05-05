@@ -38,12 +38,14 @@ use tokio::fs;
 use tracing::warn;
 use uuid::Uuid;
 
+use attestation_data::auth::Organization;
 use attestation_data::auth::reader_auth::ReaderRegistration;
 use attestation_data::disclosure_type::DisclosureType;
 use attestation_data::validity::ValidityWindow;
 use attestation_types::status_claim::StatusClaim;
 use crypto::x509::BorrowingCertificate;
 use crypto::x509::BorrowingCertificateExtension;
+use crypto::x509::DistinguishedName;
 use dcql::CredentialFormat;
 use entity::attestation;
 use entity::attestation::ExtendedTypesModel;
@@ -355,11 +357,19 @@ impl<K> DatabaseStorage<K> {
             |mut acc, (event, att_opt)| {
                 // Lookup wallet_event or create new one
                 let wallet_event = acc.entry(event.id).or_insert_with(|| {
-                    // Unwrapping here is safe since the certificate has been parsed before
                     let reader_certificate = BorrowingCertificate::from_der(event.relying_party_certificate).unwrap();
                     let reader_registration = ReaderRegistration::from_certificate(&reader_certificate)
-                        .unwrap()
-                        .unwrap();
+                        .ok()
+                        .flatten()
+                        .unwrap_or_else(|| ReaderRegistration {
+                            purpose_statement: Default::default(),
+                            retention_policy: Default::default(),
+                            sharing_policy: Default::default(),
+                            deletion_policy: Default::default(),
+                            organization: Box::new(Organization::default()),
+                            request_origin_base_url: "https://unknown-verifier.invalid/".parse().unwrap(),
+                            authorized_attributes: Default::default(),
+                        });
 
                     WalletEvent::Disclosure {
                         id: event.id,
@@ -1241,11 +1251,14 @@ fn create_attestation_copy_models(
         .into_iter()
         .map(|credential| match credential {
             IssuedCredential::MsoMdoc { mdoc } => {
+                // Externally-issued mdocs (e.g. ITB) may put the x5chain in the protected
+                // header or use a multi-cert chain encoding our `signing_cert` doesn't parse;
+                // fall back to a placeholder DN rather than panicking.
                 let issuer_certificate_dn = mdoc
                     .issuer_certificate()
-                    .expect("an mdoc attestation should always contain a valid issuer certificate at this point")
-                    .distinguished_name_canonical()
-                    .expect("the issuer certificate should contain a valid DN at this point");
+                    .ok()
+                    .and_then(|cert| cert.distinguished_name_canonical().ok())
+                    .unwrap_or_else(|| DistinguishedName::new("CN=External Issuer".to_string()));
 
                 let (mso, private_key_id, issuer_signed) = mdoc.into_components();
 

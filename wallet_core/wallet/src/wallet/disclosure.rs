@@ -574,11 +574,24 @@ where
         request: &impl AttestationRequest,
         presentation_config: &impl AttestationPresentationConfig,
     ) -> Result<Option<VecNonEmpty<DisclosableAttestation>>, StorageError> {
-        let credential_types = request.credential_types().collect();
+        let credential_types: std::collections::HashSet<String> = request
+            .credential_types()
+            .map(|t| t.strip_suffix(":mso_mdoc").unwrap_or(&t).to_string())
+            .collect();
 
-        let stored_attestations = storage
+        let mut stored_attestations = storage
             .fetch_valid_unique_attestations_by_types_and_format(&credential_types, request.format(), TimeGenerator)
             .await?;
+
+        // Sort so WP-managed candidates come first; externally-issued ones (e.g. ITB VCI flow with a
+        // local ephemeral key) are sorted to the end. The user still sees both options but the default
+        // selection (index 0) picks the WP-managed one which the WP can sign for.
+        stored_attestations.sort_by_key(|att| att.is_externally_issued() as u8);
+        info!(
+            "fetch_candidate_attestations: total={}, external_count={}",
+            stored_attestations.len(),
+            stored_attestations.iter().filter(|a| a.is_externally_issued()).count(),
+        );
 
         let candidate_attestations = stored_attestations
             .into_iter()

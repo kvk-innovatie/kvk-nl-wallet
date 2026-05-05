@@ -412,11 +412,11 @@ impl CredentialPayload {
         let attributes = self
             .previewable_payload
             .attributes
-            .to_mdoc_attributes(&self.previewable_payload.attestation_type);
+            .to_mdoc_attributes(&format!("{}:mso_mdoc", self.previewable_payload.attestation_type));
         let attrs =
             IssuerNameSpaces::try_from(attributes).map_err(MdocCredentialPayloadError::MissingOrEmptyNamespace)?;
 
-        let doc_type = self.previewable_payload.attestation_type;
+        let doc_type = format!("{}:mso_mdoc", self.previewable_payload.attestation_type);
         let cose_pubkey: CoseKey = (&self
             .confirmation_key
             .verifying_key()
@@ -508,7 +508,7 @@ fn split_mdoc(
         .map_err(MdocPreviewableCredentialPayloadError::DateConversion)?;
 
     let payload = PreviewableCredentialPayload {
-        attestation_type: mso.doc_type,
+        attestation_type: mso.doc_type.strip_suffix(":mso_mdoc").unwrap_or(&mso.doc_type).to_string(),
         issuer: mso
             .issuer_uri
             .ok_or(MdocPreviewableCredentialPayloadError::MissingIssuerUri)?,

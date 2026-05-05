@@ -301,8 +301,16 @@ impl Attributes {
     /// are mapped to the root level of the output.
     pub fn from_mdoc_attributes(
         type_metadata: &NormalizedTypeMetadata,
-        mut attributes: IndexMap<NameSpace, Vec<Entry>>,
+        attributes: IndexMap<NameSpace, Vec<Entry>>,
     ) -> Result<Self, AttributesError> {
+        // Mdoc namespaces include the `:mso_mdoc` suffix per EUDI convention. Strip it so that
+        // the namespace matches the metadata's canonical attestation_type prefix. Use `replace`
+        // rather than `strip_suffix` to also handle nested namespaces like
+        // `urn:eu.europa.ec.eudi:pid:1:mso_mdoc.address` → `urn:eu.europa.ec.eudi:pid:1.address`.
+        let mut attributes: IndexMap<NameSpace, Vec<Entry>> = attributes
+            .into_iter()
+            .map(|(ns, entries)| (ns.replace(":mso_mdoc", ""), entries))
+            .collect();
         // Get the claim paths consisting only out of claim key paths
         let key_paths = type_metadata.claim_key_paths();
 

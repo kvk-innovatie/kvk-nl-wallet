@@ -46,9 +46,32 @@ impl HttpVpMessageClient {
         // If the HTTP response code is 4xx or 5xx, parse the JSON as an error
         let status = response.status();
         if status.is_client_error() || status.is_server_error() {
-            let error = response.json::<DisclosureErrorResponse<T>>().await?;
-
-            return Err(error.into());
+            // Under `allow_insecure_url` (test-bed builds) third-party verifiers may return
+            // error responses with `error` values not covered by our strict enums. Read the body
+            // once and attempt a lenient JSON decode; if that fails, surface a generic error
+            // carrying the raw body for debugging rather than crashing with a serde decode error.
+            #[cfg(feature = "allow_insecure_url")]
+            {
+                let body = response.text().await?;
+                match serde_json::from_str::<DisclosureErrorResponse<T>>(&body) {
+                    Ok(error) => return Err(error.into()),
+                    Err(decode_err) => {
+                        tracing::warn!(
+                            "allow_insecure_url: verifier returned HTTP {} with un-decodable body: {} \
+                             (decode error: {})",
+                            status,
+                            body,
+                            decode_err
+                        );
+                        return Err(VpMessageClientError::Json(decode_err));
+                    }
+                }
+            }
+            #[cfg(not(feature = "allow_insecure_url"))]
+            {
+                let error = response.json::<DisclosureErrorResponse<T>>().await?;
+                return Err(error.into());
+            }
         }
         let body = response.text().await?;
 
@@ -115,6 +138,31 @@ impl VpMessageClient for HttpVpMessageClient {
             .and_then(|response| async {
                 let redirect_uri = Self::handle_vp_response::<PostAuthResponseErrorCode>(response).await?;
 
+                Ok(redirect_uri)
+            })
+            .await
+    }
+
+    async fn send_authorization_response_direct_post(
+        &self,
+        url: BaseUrl,
+        vp_token: String,
+        state: Option<String>,
+    ) -> Result<Option<BaseUrl>, VpMessageClientError> {
+        #[derive(serde::Serialize)]
+        struct DirectPostBody {
+            vp_token: String,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            state: Option<String>,
+        }
+
+        self.http_client
+            .post(url.into_inner())
+            .form(&DirectPostBody { vp_token, state })
+            .send()
+            .map_err(VpMessageClientError::from)
+            .and_then(|response| async {
+                let redirect_uri = Self::handle_vp_response::<PostAuthResponseErrorCode>(response).await?;
                 Ok(redirect_uri)
             })
             .await

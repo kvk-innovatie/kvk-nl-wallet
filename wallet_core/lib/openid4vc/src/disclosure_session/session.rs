@@ -153,7 +153,7 @@ where
 
                 // Reconstruct a `HashMap` from the identifier and `DeviceResponse`s.
                 let mut received_device_responses = VecDeque::from(received_device_responses.into_inner());
-                let vp_token = id_and_counts
+                let vp_token: std::collections::HashMap<_, _> = id_and_counts
                     .into_iter()
                     .map(|(id, count)| {
                         // Note that:
@@ -215,7 +215,7 @@ where
 
                 // Reconstruct a `HashMap` from the identifier and `SdJwtPresentation`s.
                 let mut received_presentations = VecDeque::from(signed_presentations.into_inner());
-                let vp_token = id_and_counts
+                let vp_token: std::collections::HashMap<_, _> = id_and_counts
                     .into_iter()
                     .map(|(id, count)| {
                         // Note that:
@@ -237,33 +237,52 @@ where
             }
         };
 
-        // Finally, encrypt the response and send it to the verifier.
-        let result = VpAuthorizationResponse::new_encrypted(
-            vp_token,
-            &self.auth_request,
-            self.selected_encryption_algorithm,
-            &encryption_nonce,
-            poa,
-        );
-        let jwe = match result {
-            Ok(value) => value,
-            Err(error) => {
-                return Err((
-                    Box::new(self),
-                    DisclosureError::before_sharing(VpClientError::AuthResponseEncryption(error).into()),
-                ));
-            }
-        };
-
         info!("sending Authorization Response to verifier");
 
-        let result = self
-            .client
-            .send_authorization_response(self.auth_request.response_uri.clone(), jwe)
-            .await
-            .inspect_err(|err| {
-                warn!("sending Authorization Response failed: {err}");
-            });
+        // Under `allow_insecure_url`, support `direct_post` response mode: send the VP token
+        // as plain JSON in a form field alongside the state, instead of wrapping in a JWE.
+        // This is needed for interop with verifiers like the EUDI ITB that use `direct_post`.
+        #[cfg(feature = "allow_insecure_url")]
+        let result = {
+            let vp_token_json = serde_json::to_string(&vp_token).expect("VP token serialization should not fail");
+            self.client
+                .send_authorization_response_direct_post(
+                    self.auth_request.response_uri.clone(),
+                    vp_token_json,
+                    self.auth_request.state.clone(),
+                )
+                .await
+                .inspect_err(|err| {
+                    warn!("sending Authorization Response failed: {err}");
+                })
+        };
+
+        #[cfg(not(feature = "allow_insecure_url"))]
+        let result = {
+            let jwe_result = VpAuthorizationResponse::new_encrypted(
+                vp_token,
+                &self.auth_request,
+                self.selected_encryption_algorithm,
+                &encryption_nonce,
+                poa,
+            );
+            let jwe = match jwe_result {
+                Ok(value) => value,
+                Err(error) => {
+                    return Err((
+                        Box::new(self),
+                        DisclosureError::before_sharing(VpClientError::AuthResponseEncryption(error).into()),
+                    ));
+                }
+            };
+
+            self.client
+                .send_authorization_response(self.auth_request.response_uri.clone(), jwe)
+                .await
+                .inspect_err(|err| {
+                    warn!("sending Authorization Response failed: {err}");
+                })
+        };
         let redirect_uri = match result {
             Ok(value) => value,
             Err(error) => return Err((Box::new(self), error.into())),

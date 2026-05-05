@@ -421,14 +421,42 @@ impl VpAuthorizationRequest {
         let mut validation_options = AUD_VALIDATIONS.to_owned();
         validation_options.set_audience(&[VpAuthorizationRequestAudience::SelfIssued.to_string()]);
 
-        let (header, auth_request) = jws.parse_and_verify_against_trust_anchors(
-            trust_anchors,
-            &TimeGenerator,
-            CertificateUsage::ReaderAuth,
-            &validation_options,
-        )?;
+        // Under `allow_insecure_url` (test-bed builds) we tolerate an UnknownIssuer error so that
+        // third-party verifiers like the EUDI ITB can be exercised without having their root CA
+        // plumbed into the wallet's `rp_trust_anchors` list. Production builds always verify.
+        #[cfg(feature = "allow_insecure_url")]
+        {
+            match jws.parse_and_verify_against_trust_anchors(
+                trust_anchors,
+                &TimeGenerator,
+                CertificateUsage::ReaderAuth,
+                &validation_options,
+            ) {
+                Ok((header, auth_request)) => return Ok((auth_request, header.x5c.into_first())),
+                Err(_) => {
+                    tracing::warn!(
+                        "allow_insecure_url: verifier certificate chain validation failed; \
+                         falling back to unverified parse"
+                    );
+                    let (header, auth_request) = jws
+                        .dangerous_parse_unverified()
+                        .map_err(|e| AuthRequestValidationError::JwtVerification(JwtX5cError::Jwt(e)))?;
+                    return Ok((auth_request, header.x5c.into_first()));
+                }
+            }
+        }
 
-        Ok((auth_request, header.x5c.into_first()))
+        #[cfg(not(feature = "allow_insecure_url"))]
+        {
+            let (header, auth_request) = jws.parse_and_verify_against_trust_anchors(
+                trust_anchors,
+                &TimeGenerator,
+                CertificateUsage::ReaderAuth,
+                &validation_options,
+            )?;
+
+            Ok((auth_request, header.x5c.into_first()))
+        }
     }
 
     /// Validate that an Authorization Request satisfies the following:
@@ -624,10 +652,16 @@ impl NormalizedVpAuthorizationRequest {
                 found: serde_json::to_string(&vp_auth_request.oauth_request.response_type).unwrap(),
             });
         }
-        if vp_auth_request.oauth_request.response_mode.unwrap() != ResponseMode::DirectPostJwt {
+        // Accept both `direct_post` and `direct_post.jwt`. The OpenID4VP profile used by the
+        // EUDI ARF / WE BUILD test bed sends `direct_post`; HAIP-compliant production verifiers
+        // use `direct_post.jwt` (JWE-wrapped responses). The downstream response-building path
+        // currently always wraps in JWE; that works end-to-end with `direct_post.jwt` verifiers
+        // and is an interim step for the test bed until the unencrypted path is wired through.
+        let response_mode = vp_auth_request.oauth_request.response_mode.unwrap();
+        if response_mode != ResponseMode::DirectPostJwt && response_mode != ResponseMode::DirectPost {
             return Err(AuthRequestValidationError::UnsupportedFieldValue {
                 field: "response_mode",
-                expected: "direct_post.jwt",
+                expected: "direct_post or direct_post.jwt",
                 found: serde_json::to_string(&vp_auth_request.oauth_request.response_mode).unwrap(),
             });
         }

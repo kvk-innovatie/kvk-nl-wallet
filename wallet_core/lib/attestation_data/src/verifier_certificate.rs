@@ -23,6 +23,19 @@ impl VerifierCertificate {
         Ok(verifier_certificate)
     }
 
+    /// Construct a VerifierCertificate from a raw certificate and an externally-supplied
+    /// [`ReaderRegistration`], bypassing the usual parse from the certificate's custom X.509 extension.
+    ///
+    /// Intended for test-bed / interop scenarios where third-party verifier certificates do not carry
+    /// the nl-wallet `reader_registration` extension. Only use behind a feature flag such as
+    /// `allow_insecure_url`.
+    pub fn new_unverified(certificate: BorrowingCertificate, registration: ReaderRegistration) -> Self {
+        Self {
+            certificate,
+            registration,
+        }
+    }
+
     pub fn certificate(&self) -> &BorrowingCertificate {
         &self.certificate
     }

@@ -95,15 +95,36 @@ fn attestation_presentation_from_issuer_signed(
     validity: AttestationValidity,
     config: &impl AttestationPresentationConfig,
 ) -> AttestationPresentation {
-    AttestationPresentation::create_from_mdoc(
+    let entries = issuer_signed.into_entries_by_namespace();
+    match AttestationPresentation::create_from_mdoc(
         AttestationIdentity::Fixed { id: attestation_id },
-        normalized_metadata,
-        issuer_organization,
-        validity,
-        issuer_signed.into_entries_by_namespace(),
+        normalized_metadata.clone(),
+        issuer_organization.clone(),
+        validity.clone(),
+        entries,
         config,
-    )
-    .expect("a stored mdoc attestation should convert to AttestationPresentation without errors")
+    ) {
+        Ok(p) => p,
+        Err(error) => {
+            // Fallback for externally-issued mdocs whose stored metadata may not list every
+            // disclosed attribute. Build an empty-attribute presentation so the card still
+            // renders on the dashboard rather than crashing the wallet.
+            tracing::warn!(
+                "Stored mdoc could not be converted to AttestationPresentation: {error}. \
+                 Falling back to empty attributes so the card still renders."
+            );
+            let (attestation_type, display_metadata, _claims, _schema) =
+                normalized_metadata.into_presentation_components();
+            AttestationPresentation {
+                identity: AttestationIdentity::Fixed { id: attestation_id },
+                attestation_type,
+                display_metadata,
+                issuer: issuer_organization,
+                validity,
+                attributes: Vec::new(),
+            }
+        }
+    }
 }
 
 fn attestation_presentation_from_sd_jwt(
@@ -114,33 +135,86 @@ fn attestation_presentation_from_sd_jwt(
     validity: AttestationValidity,
     config: &impl AttestationPresentationConfig,
 ) -> AttestationPresentation {
-    AttestationPresentation::create_from_sd_jwt_claims(
+    let decoded = sd_jwt
+        .decoded_claims()
+        .expect("a stored SD-JWT attestation should have decoded claims");
+
+    match AttestationPresentation::create_from_sd_jwt_claims(
         AttestationIdentity::Fixed { id: attestation_id },
-        normalized_metadata,
-        issuer_organization,
-        validity,
-        sd_jwt
-            .decoded_claims()
-            .expect("a stored SD-JWT attestation should have decoded claims"),
+        normalized_metadata.clone(),
+        issuer_organization.clone(),
+        validity.clone(),
+        decoded,
         config,
-    )
-    .expect("a stored SD-JWT attestation should convert to AttestationPresentation without errors")
+    ) {
+        Ok(p) => p,
+        Err(error) => {
+            // Fallback for externally-issued credentials whose stored metadata may not list
+            // every disclosed claim. Build an empty-attribute presentation so the card still
+            // renders on the dashboard rather than crashing the wallet.
+            tracing::warn!(
+                "Stored SD-JWT could not be converted to AttestationPresentation: {error}. \
+                 Falling back to empty attributes so the card still renders."
+            );
+            let (attestation_type, display_metadata, _claims, _schema) =
+                normalized_metadata.into_presentation_components();
+            AttestationPresentation {
+                identity: AttestationIdentity::Fixed { id: attestation_id },
+                attestation_type,
+                display_metadata,
+                issuer: issuer_organization,
+                validity,
+                attributes: Vec::new(),
+            }
+        }
+    }
 }
 
 impl StoredAttestation {
     /// Extract the [`IssuerRegistration`] from a stored attestation by parsing it from the issuer certificate.
+    ///
+    /// For externally-issued credentials (e.g. ITB test bed) the certificate may not carry the
+    /// nl-wallet `IssuerRegistration` X.509 extension. In that case we fall back to a default
+    /// registration whose Organization is derived from the SD-JWT `iss` claim — so the card still
+    /// renders on the dashboard rather than crashing the wallet on display.
     fn issuer_registration(&self) -> IssuerRegistration {
-        let issuer_certificate = match self {
-            Self::MsoMdoc { mdoc } => &mdoc
-                .issuer_certificate()
-                .expect("a stored mdoc attestation should always contain an issuer certificate"),
-            Self::SdJwt { sd_jwt, .. } => sd_jwt.issuer_certificate(),
+        // mdoc cert lookup may fail for externally-issued credentials whose COSE places the
+        // x5c chain somewhere we don't expect (e.g. protected header). Treat that the same
+        // as "no IssuerRegistration extension" — fall through to the placeholder below.
+        let mdoc_cert = match self {
+            Self::MsoMdoc { mdoc } => match mdoc.issuer_certificate() {
+                Ok(c) => Some(c),
+                Err(e) => {
+                    tracing::warn!("mdoc issuer_certificate lookup failed: {e}");
+                    None
+                }
+            },
+            Self::SdJwt { .. } => None,
+        };
+        let issuer_certificate: Option<&_> = match self {
+            Self::MsoMdoc { .. } => mdoc_cert.as_ref(),
+            Self::SdJwt { sd_jwt, .. } => Some(sd_jwt.issuer_certificate()),
         };
 
-        // Note that this means that an `IssuerRegistration` should ALWAYS be backwards compatible.
-        IssuerRegistration::from_certificate(issuer_certificate)
-            .expect("a stored attestation should always contain a valid IssuerRegistration")
-            .expect("a stored attestation should always contain an IssuerRegistration")
+        let registration = issuer_certificate.and_then(|cert| IssuerRegistration::from_certificate(cert).ok().flatten());
+        match registration {
+            Some(reg) => reg,
+            None => {
+                // Fallback: build a minimal IssuerRegistration from the SD-JWT `iss` claim so
+                // externally-issued credentials still render. For mdoc we use a generic placeholder.
+                let iss = match self {
+                    Self::SdJwt { sd_jwt, .. } => sd_jwt.claims().iss.to_string(),
+                    Self::MsoMdoc { .. } => String::from("External Issuer"),
+                };
+                IssuerRegistration {
+                    organization: Box::new(attestation_data::auth::Organization {
+                        display_name: vec![("en", iss.as_str())].into(),
+                        legal_name: vec![("en", iss.as_str())].into(),
+                        ..attestation_data::auth::Organization::default()
+                    }),
+                }
+            }
+        }
     }
 }
 
@@ -178,6 +252,16 @@ impl StoredAttestationCopy {
 
     pub fn attestation_type(&self) -> &str {
         self.normalized_metadata.vct()
+    }
+
+    /// Returns true if this attestation was issued externally (e.g. via the ITB credential offer flow)
+    /// and uses a holder key the Wallet Provider does not manage. The disclosure flow should prefer
+    /// WP-managed credentials over these because the WP cannot sign for an external key.
+    pub fn is_externally_issued(&self) -> bool {
+        match &self.attestation {
+            StoredAttestation::SdJwt { key_identifier, .. } => key_identifier.starts_with("external:"),
+            StoredAttestation::MsoMdoc { .. } => false,
+        }
     }
 
     pub fn into_attributes(self) -> Attributes {
